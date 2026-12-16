@@ -59,5 +59,114 @@ public class Partida implements Serializable{
         }
     }
 
+    public ResultadoTurno seleccionarBloque(int f, int c) {
+        // Durante la pausa no se aceptan clics
+        if (enPausa) {
+            return ResultadoTurno.IGNORADO;
+        }
+        // Fuera del tablero
+        if (f < 0 || c < 0 || f >= tablero.length || c >= tablero[0].length) {
+            return ResultadoTurno.IGNORADO;
+        }
 
+        Bloque bloque = tablero[f][c]; //guarda los bloques para usarlos despues(revelar, comparar...)
+
+        //Si ya esta en pareja o no esta oculto, se ignora el click
+        if (bloque.isEmparejado() || !bloque.estaOculto()) {
+            return ResultadoTurno.IGNORADO;
+        }
+        //Si seleccionas un bloque, y luego seleccionas el mismo, no lo cuenta, lo ignora
+        if (primerSeleccionado != null && bloque == primerSeleccionado) {
+            return ResultadoTurno.IGNORADO;
+        }
+
+        bloque.revelar();
+
+        /* Primer clic del turno. Si hay no hay primer bloque(=null), entonces guarda en primer bloque el
+        siguiente seleccionado */
+        if (primerSeleccionado == null) {
+            primerSeleccionado = bloque;
+            return ResultadoTurno.PRIMER_BLOQUE;
+        }
+        // else, Segundo clic: cuenta un intento
+        segundoSeleccionado = bloque;
+        intentos++;
+
+        if (primerSeleccionado.getSimbolo().equals(segundoSeleccionado.getSimbolo())) {
+            primerSeleccionado.marcarEmparejado();
+            segundoSeleccionado.marcarEmparejado();
+            parejasEncontradas++;
+            primerSeleccionado = null;
+            segundoSeleccionado = null;
+
+            if (estaTerminada()) {
+                return ResultadoTurno.PARTIDA_GANADA;
+            }
+            return ResultadoTurno.PAREJA_HALLADA;
+        }
+        //else, No coinciden: marcar pausa (la UI espera 1 s y llama finalizarPausaNoCoincide)
+        enPausa = true;
+        return ResultadoTurno.NO_COINCIDE;
+    }
+
+    public boolean estaTerminada() {
+        return parejasEncontradas == nivel.getTotalParejas();
+    }
+
+    /* Lo llama la UI tras ~1 s cuando no hubo pareja. */
+    public void finalizarPausaNoCoincide() {
+        if (primerSeleccionado != null) {
+            primerSeleccionado.ocultar();
+        }
+        if (segundoSeleccionado != null) {
+            segundoSeleccionado.ocultar();
+        }
+        primerSeleccionado = null;
+        segundoSeleccionado = null;
+        enPausa = false;
+    }
+
+    /*Solo se puede guardar entre intentos (sin selección a medias ni pausa). */
+    public boolean puedeGuardar() {
+        return !enPausa
+                && primerSeleccionado == null
+                && segundoSeleccionado == null
+                && !estaTerminada();
+    }
+
+    /* Valida que lo que hace la app tenga sentido, Evalua posibilidades de errores y retorna falso */
+    public boolean validarIntegridad() {
+        if (nivel == null || tablero == null) {
+            return false;
+        }
+        int filas = nivel.getFilas();
+        int columnas = nivel.getColumnas();
+        if (tablero.length != filas) {
+            return false;
+        }
+        for (int f = 0; f < filas; f++) {
+            if (tablero[f] == null || tablero[f].length != columnas) {
+                return false;
+            }
+            for (int c = 0; c < columnas; c++) {
+                if (tablero[f][c] == null) {
+                    return false;
+                }
+            }
+        }
+        if (parejasEncontradas < 0 || parejasEncontradas > nivel.getTotalParejas()) {
+            return false;
+        }
+        if (intentos < 0) {
+            return false;
+        }
+        return true;
+    }
+
+    public NivelDificultad getNivel() { return nivel; }
+    public Bloque[][] getTablero() { return tablero; }
+    public int getIntentos() { return intentos; }
+    public int getParejasEncontradas() { return parejasEncontradas; }
+    public boolean isEnPausa() { return enPausa; }
+    public Bloque getBloque(int f, int c) { return tablero[f][c]; }
 } //Fin clase Partida.java

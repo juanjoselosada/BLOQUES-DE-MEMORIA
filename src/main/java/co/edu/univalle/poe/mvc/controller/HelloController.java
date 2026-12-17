@@ -11,7 +11,7 @@ import javafx.scene.control.Label;
 import javafx.scene.layout.GridPane;
 import javafx.util.StringConverter;
 
-public class BloqueController {
+public class HelloController {
 
 
     private static final String RUTA_ARCHIVO = "partida.dat";

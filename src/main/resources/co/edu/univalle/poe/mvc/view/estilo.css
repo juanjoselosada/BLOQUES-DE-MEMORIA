@@ -1,0 +1,59 @@
+.root-pane {
+    -fx-background-color: white;
+    -fx-font-size: 14px;
+}
+
+.titulo {
+    -fx-font-size: 22px;
+    -fx-font-weight: bold;
+}
+
+.boton-principal {
+    -fx-background-color: #9e1b40;
+    -fx-text-fill: white;
+    -fx-font-weight: bold;
+    -fx-background-radius: 6;
+}
+
+.barra-estado {
+    -fx-background-color: #f5f0f4;
+    -fx-background-radius: 6;
+    -fx-padding: 10;
+    -fx-alignment: center;
+}
+
+.mensaje {
+    -fx-text-fill: #6b6270;
+}
+
+/* Estados de cada bloque (se asignan desde el controlador) */
+.bloque {
+    -fx-pref-width: 80;
+    -fx-pref-height: 80;
+    -fx-font-size: 28px;
+    -fx-background-radius: 6;
+    -fx-border-radius: 6;
+}
+
+.bloque-oculto {
+    -fx-background-color: #f5f0f4;
+    -fx-border-color: #e2d8e0;
+    -fx-text-fill: #6b6270;
+}
+
+.bloque-volteado {
+    -fx-background-color: #fae3ec;
+    -fx-border-color: #9e1b40;
+    -fx-text-fill: #9e1b40;
+}
+
+.bloque-emparejado {
+    -fx-background-color: #e0f1ea;
+    -fx-border-color: #c5e3d6;
+    -fx-text-fill: #222222;
+}
+
+/* Leyenda */
+.leyenda-oculto    { -fx-background-color: #f5f0f4; -fx-padding: 3 8; -fx-background-radius: 4; }
+.leyenda-volteado  { -fx-background-color: #fae3ec; -fx-padding: 3 8; -fx-background-radius: 4; }
+.leyenda-emparejado{ -fx-background-color: #e0f1ea; -fx-padding: 3 8; -fx-background-radius: 4; }

@@ -5,6 +5,7 @@ import co.edu.univalle.poe.mvc.model.NivelDificultad;
 import co.edu.univalle.poe.mvc.model.Partida;
 import co.edu.univalle.poe.mvc.model.ResultadoTurno;
 import co.edu.univalle.poe.mvc.persistence.GestorPersistencia;
+import co.edu.univalle.poe.mvc.persistence.PersistenciaException;
 import javafx.animation.PauseTransition;
 import javafx.fxml.FXML;
 import javafx.scene.control.Alert;
@@ -16,6 +17,8 @@ import javafx.util.Duration;
 import javafx.util.StringConverter;
 
 public class HelloController {
+
+    // ---------- PARTE 1: esqueleto ----------
 
     private static final String RUTA_ARCHIVO = "partida.dat";
     private static final String TEXTO_OCULTO = "?";
@@ -30,9 +33,9 @@ public class HelloController {
 
     private final GestorPersistencia gestor = new GestorPersistencia(RUTA_ARCHIVO);
 
-    private Partida partida;
-    private Button[][] botones;
-    private PauseTransition pausa;
+    private Partida partida;              // null mientras no haya partida en curso
+    private Button[][] botones;           // un botón por bloque, mismo [fila][columna] del modelo
+    private PauseTransition pausa;        // pausa de 1 s cuando no coinciden
 
     @FXML
     public void initialize() {
@@ -45,7 +48,7 @@ public class HelloController {
 
             @Override
             public NivelDificultad fromString(String texto) {
-                return null;
+                return null; // el combo no es editable
             }
         });
         cmbNivel.getSelectionModel().select(NivelDificultad.FACIL);
@@ -60,6 +63,8 @@ public class HelloController {
             case AVANZADO -> "Avanzado";
         };
     }
+
+    // ---------- PARTE 2: construir el tablero ----------
 
     /** Crea un botón por cada bloque del nivel de la partida actual. */
     private void construirTablero() {
@@ -81,7 +86,7 @@ public class HelloController {
                 boton.setOnAction(e -> onBloque(fila, columna));
 
                 botones[f][c] = boton;
-                gridTablero.add(boton, c, f);
+                gridTablero.add(boton, c, f); // add(nodo, columna, fila)
             }
         }
     }
@@ -129,9 +134,11 @@ public class HelloController {
                 partida.getParejasEncontradas(),
                 nivel.getTotalParejas()));
 
+        // Solo se puede guardar entre intentos (sin selección pendiente ni pausa)
         btnGuardar.setDisable(!partida.puedeGuardar());
     }
 
+    // ---------- PARTE 4: nueva partida ----------
 
     @FXML
     private void onNuevaPartida() {
@@ -147,13 +154,15 @@ public class HelloController {
     /** Reemplaza la partida actual y reconstruye el tablero. */
     private void iniciarPartida(Partida nueva) {
         if (pausa != null) {
-            pausa.stop();
+            pausa.stop(); // evita que una pausa vieja toque la partida nueva
             pausa = null;
         }
         partida = nueva;
         construirTablero();
         refrescar();
     }
+
+    // ---------- PARTE 5: clic en un bloque ----------
 
     private void onBloque(int fila, int columna) {
         if (partida == null) {
@@ -164,6 +173,7 @@ public class HelloController {
 
         switch (resultado) {
             case IGNORADO -> {
+                // clic repetido, bloque emparejado o pausa activa: no cuenta
             }
             case PRIMER_BLOQUE -> {
                 refrescar();
@@ -186,6 +196,7 @@ public class HelloController {
         }
     }
 
+    // ---------- PARTE 6: pausa de 1 segundo ----------
 
     /** Deja visibles los dos bloques 1 s y luego los oculta. */
     private void ocultarTrasPausa() {
@@ -202,10 +213,56 @@ public class HelloController {
         pausa.play();
     }
 
+    // ---------- PARTE 7: fin de partida ----------
+
     private void mostrarVictoria() {
         mostrarAlerta(Alert.AlertType.INFORMATION, "¡Felicitaciones!",
                 "Encontraste todas las parejas en " + partida.getIntentos() + " intentos.");
     }
+
+    // ---------- PARTE 8: guardar partida ----------
+
+    @FXML
+    private void onGuardarPartida() {
+        if (partida == null || !partida.puedeGuardar()) {
+            return;
+        }
+        try {
+            gestor.guardarPartida(partida);
+            // Se confirma solo cuando el guardado terminó con éxito
+            lblMensaje.setText("Partida guardada.");
+        } catch (PersistenciaException e) {
+            mostrarAlerta(Alert.AlertType.ERROR, "Error al guardar",
+                    e.getMensajeUsuario()
+                            + "\nPuedes seguir jugando o iniciar una nueva partida.");
+        }
+    }
+
+    // ---------- PARTE 9: continuar partida ----------
+
+    @FXML
+    private void onContinuarPartida() {
+        // Caso normal: todavía no se ha guardado nada
+        if (!gestor.existeArchivoGuardado()) {
+            mostrarAlerta(Alert.AlertType.INFORMATION, "Continuar partida",
+                    "No hay una partida guardada");
+            return;
+        }
+        try {
+            Partida recuperada = gestor.cargarPartida();
+            cmbNivel.getSelectionModel().select(recuperada.getNivel());
+            iniciarPartida(recuperada);
+            lblMensaje.setText("Partida recuperada. Selecciona el primer bloque.");
+        } catch (PersistenciaException e) {
+            // Archivo inválido o dañado: se informa y el jugador puede iniciar una partida nueva
+            mostrarAlerta(Alert.AlertType.ERROR, "Error al continuar",
+                    e.getMensajeUsuario()
+                            + "\nPuedes iniciar una nueva partida con «Nueva partida».");
+            lblMensaje.setText("No se pudo recuperar la partida. Inicia una nueva.");
+        }
+    }
+
+    // ---------- PARTE 10: alertas ----------
 
     private void mostrarAlerta(Alert.AlertType tipo, String titulo, String mensaje) {
         Alert alerta = new Alert(tipo);
@@ -213,13 +270,5 @@ public class HelloController {
         alerta.setHeaderText(null);
         alerta.setContentText(mensaje);
         alerta.showAndWait();
-    }
-
-    @FXML
-    private void onGuardarPartida() {
-    }
-
-    @FXML
-    private void onContinuarPartida() {
     }
 }

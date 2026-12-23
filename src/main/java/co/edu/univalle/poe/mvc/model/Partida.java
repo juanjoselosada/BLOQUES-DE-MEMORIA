@@ -36,8 +36,8 @@ public class Partida implements Serializable{
 
         // Lista base: hasta 12 símbolos (alcanza para Avanzado), porque son 12 parejas, 12*2=24
         String[] base = {
-                "A", "B", "C", "D", "E", "F",
-                "G", "H", "I", "J", "K", "L"
+                "★", "◆", "●", "▲", "■", "♥",
+                "♣", "♠", "♪", "☀", "☂", "✿"
         };
         /* Dos veces cada símbolo = las parejas. Guarda AA, BB, CC. Mas adelante en shufle lo desordena,
         y el ultimo for lo que hace es que pinta lo ya mezclado*/
